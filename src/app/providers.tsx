@@ -15,7 +15,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
             // Erros 4xx são definitivos (validação, não encontrado): não adianta repetir.
             retry: (failureCount, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < 2,
           },
-          // Mutações NUNCA são repetidas automaticamente: o retry é do operador, com a mesma Idempotency-Key.
+          // Mutações não são repetidas por padrão: o retry é do operador, com a mesma Idempotency-Key.
+          // Única exceção, opt-in por mutação: 409 REQUEST_IN_PROGRESS (ver lib/api/idempotent.ts).
           mutations: { retry: false },
         },
       }),

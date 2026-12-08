@@ -3,6 +3,7 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { forwardRef } from "react";
 import { ApiError } from "@/lib/api/http";
+import { describeUndeterminedOutcome, isRequestInProgress } from "@/lib/api/idempotent";
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
@@ -139,6 +140,32 @@ export function ErrorAlert({ error, title = "Não foi possível concluir a opera
     );
   }
   return <Alert title={title}>{(error as Error).message ?? "Erro inesperado"}</Alert>;
+}
+
+/**
+ * Erro de mutação idempotente (cadastro, liquidação). "Em processamento" e falha de rede NÃO são
+ * "não efetuado": o resultado é indefinido e aparece como aviso. Erros definitivos seguem o ErrorAlert.
+ */
+export function MutationErrorAlert({ error, title }: { error: unknown; title: string }) {
+  if (!error) return null;
+  const undetermined = describeUndeterminedOutcome(error);
+  if (!undetermined) return <ErrorAlert error={error} title={title} />;
+  return (
+    <Alert tone={undetermined.tone} title={undetermined.title}>
+      <p>{undetermined.message}</p>
+      {error instanceof ApiError && error.correlationId && <p className="mt-1 text-xs text-muted">Código de suporte: {error.correlationId}</p>}
+    </Alert>
+  );
+}
+
+/** Enquanto a mutação repete um 409 REQUEST_IN_PROGRESS com a mesma chave, aguardando o backend concluir. */
+export function InProgressNotice({ pending, failureReason, title }: { pending: boolean; failureReason: unknown; title: string }) {
+  if (!pending || !isRequestInProgress(failureReason)) return null;
+  return (
+    <Alert tone="warning" title={title}>
+      Aguardando a confirmação do servidor. Não é preciso clicar de novo.
+    </Alert>
+  );
 }
 
 export function Pagination({
