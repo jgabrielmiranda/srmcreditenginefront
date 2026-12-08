@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
-import { Alert, Button, Card, EmptyState, ErrorAlert, Field, Input, Select } from "@/components/ui";
+import { Alert, Button, Card, EmptyState, ErrorAlert, Field, InProgressNotice, Input, MutationErrorAlert, Select } from "@/components/ui";
 import { SimulationResult } from "@/features/pricing/SimulationResult";
 import { useReceivableTypes, useSimulation } from "@/features/pricing/hooks";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -167,7 +167,8 @@ export function OperatorPanel() {
 
         {!registered && (
           <div className="space-y-3">
-            <ErrorAlert error={registerMutation.error} title="Cadastro não efetuado" />
+            <InProgressNotice pending={registerMutation.isPending} failureReason={registerMutation.failureReason} title="Cadastro em processamento" />
+            <MutationErrorAlert error={registerMutation.error} title="Cadastro não efetuado" />
             <Button type="submit" loading={registerMutation.isPending} className="w-full sm:w-auto">
               Cadastrar recebível
             </Button>

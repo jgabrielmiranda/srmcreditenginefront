@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, ErrorAlert, Field, Select } from "@/components/ui";
+import { Alert, Button, Field, InProgressNotice, MutationErrorAlert, Select } from "@/components/ui";
 import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
 import type { Currency } from "@/lib/api/types";
 import { formatFxRate, formatMoney } from "@/lib/format";
@@ -59,7 +59,8 @@ export function SettleAction({ receivableId, defaultCurrency = "BRL" }: { receiv
         )}
       </div>
       {confirming && <p className="text-xs text-muted">A liquidação é definitiva e gera um registro imutável de auditoria.</p>}
-      <ErrorAlert error={settle.error} title="Liquidação não efetuada" />
+      <InProgressNotice pending={settle.isPending} failureReason={settle.failureReason} title="Liquidação em processamento" />
+      <MutationErrorAlert error={settle.error} title="Liquidação não efetuada" />
     </div>
   );
 }

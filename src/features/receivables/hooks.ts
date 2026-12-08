@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { idempotentMutationRetry } from "@/lib/api/idempotent";
 import type { Currency, ReceivableFilter, ReceivableStatus, RegisterReceivableRequest } from "@/lib/api/types";
 import { receivablesApi } from "./api";
 
@@ -41,7 +42,10 @@ export function useRegisterReceivable() {
   return useMutation({
     mutationFn: ({ request, idempotencyKey }: { request: RegisterReceivableRequest; idempotencyKey: string }) =>
       receivablesApi.register(request, idempotencyKey),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: receivableKeys.all }),
+    // "Em processamento" é repetido com a mesma chave até o backend concluir (ver idempotent.ts).
+    ...idempotentMutationRetry,
+    // Também em erro: com resultado indefinido (rede), o cadastro pode ter sido gravado.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: receivableKeys.all }),
   });
 }
 
@@ -50,7 +54,9 @@ export function useSettleReceivable() {
   return useMutation({
     mutationFn: ({ id, paymentCurrency, idempotencyKey }: { id: string; paymentCurrency: Currency; idempotencyKey: string }) =>
       receivablesApi.settle(id, paymentCurrency, idempotencyKey),
-    // Sucesso OU conflito (outro operador liquidou antes): em ambos o estado no servidor mudou.
+    ...idempotentMutationRetry,
+    // Roda uma vez, depois do último retry: sucesso, conflito (outro operador liquidou antes) ou resultado
+    // indefinido. Em todos o estado no servidor pode ter mudado.
     onSettled: () => queryClient.invalidateQueries({ queryKey: receivableKeys.all }),
   });
 }
